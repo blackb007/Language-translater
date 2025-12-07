@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Pro Translator — Auto-detect • Voice in • TTS</title>
+<style>
+  :root{
+    --bg:#f4f6f8; --card:#ffffff; --muted:#6b7280; --accent:#0ea5a4; --accent-2:#0ea5ff;
+    --glass: rgba(12,18,24,0.04);
+    --shadow: 0 8px 24px rgba(2,6,23,0.08);
+    --radius: 12px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    background: linear-gradient(180deg,#eef2f6 0%, #dfe8ee 100%); color:#0f1724; -webkit-font-smoothing:antialiased;
+    padding:28px;
+  }
+  .container{max-width:980px;margin:0 auto}
+  header{display:flex;align-items:center;gap:16px;margin-bottom:18px}
+  .logo{
+    width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:20px;box-shadow:var(--shadow)
+  }
+  h1{font-size:20px;margin:0}
+  p.lead{margin:0;color:var(--muted);font-size:13px}
+
+  .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;border:1px solid rgba(15,23,36,0.04)}
+  .grid{display:grid;grid-template-columns:1fr 360px;gap:18px}
+  @media(max-width:920px){ .grid{grid-template-columns:1fr} }
+
+  .controls{display:flex;gap:10px;align-items:center;margin-bottom:12px}
+  select,input,textarea,button{font-family:inherit}
+  select, input, .selectlike {background:var(--glass);border:1px solid rgba(2,6,23,0.06);padding:10px;border-radius:10px;color:inherit}
+  textarea{width:100%;min-height:150px;padding:12px;border-radius:10px;border:1px solid rgba(2,6,23,0.06);resize:vertical;font-size:14px}
+  .row{display:flex;gap:10px}
+  .col{flex:1}
+  .btn{
+    background:linear-gradient(90deg,var(--accent),var(--accent-2));border:none;color:white;padding:10px 12px;border-radius:10px;font-weight:700;cursor:pointer;
+    box-shadow:0 6px 18px rgba(14,165,164,0.12)
+  }
+  .btn-ghost{background:transparent;border:1px solid rgba(2,6,23,0.06);color:var(--muted);padding:9px 12px;border-radius:10px;cursor:pointer}
+  .meta{font-size:13px;color:var(--muted);margin-top:8px}
+  .output{min-height:140px;padding:12px;border-radius:10px;border:1px dashed rgba(2,6,23,0.06);background:#fbfdff;white-space:pre-wrap}
+
+  .rightCard{display:flex;flex-direction:column;gap:10px}
+  label.small{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+  .languageRow{display:flex;gap:10px}
+  .swapBtn{width:44px;height:44px;border-radius:10px;border:1px solid rgba(2,6,23,0.06);background:white;cursor:pointer}
+
+  footer{margin-top:16px;font-size:13px;color:var(--muted);display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .smallBadge{padding:6px 8px;border-radius:999px;background:#f1f5f9;border:1px solid rgba(2,6,23,0.04);font-size:13px;color:var(--muted)}
+
+  .voice-controls{display:flex;gap:8px;align-items:center}
+  .lang-flag{font-size:14px;margin-right:8px}
+  .status{font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo">T</div>
+      <div>
+        <h1>Pro Translator</h1>
+        <p class="lead">Auto-detect • Voice input • Text-to-speech (English female default) — works in-browser</p>
+      </div>
+    </header>
+
+    <div class="card">
+      <div class="grid">
+        <!-- LEFT: main translator -->
+        <div>
+          <div class="controls">
+            <div style="flex:1">
+              <label class="small">From</label>
+              <select id="sourceLang" class="selectlike">
+                <option value="auto">Auto-detect</option>
+                <option value="en">English</option>
+                <option value="hi">Hindi</option>
+                <option value="es">Spanish</option>
+                <option value="fr">French</option>
+                <option value="de">German</option>
+                <option value="bn">Bengali</option>
+                <option value="zh">Chinese</option>
+                <option value="ar">Arabic</option>
+              </select>
+            </div>
+
+            <div style="width:18px"></div>
+
+            <div style="flex:1">
+              <label class="small">To</label>
+              <select id="targetLang" class="selectlike">
+                <option value="en">English</option>
+                <option value="hi" selected>Hindi</option>
+                <option value="es">Spanish</option>
+                <option value="fr">French</option>
+                <option value="de">German</option>
+                <option value="bn">Bengali</option>
+                <option value="zh">Chinese</option>
+                <option value="ar">Arabic</option>
+              </select>
+            </div>
+
+            <button id="swapBtn" class="swapBtn" title="Swap languages" aria-label="Swap languages">⇅</button>
+          </div>
+
+          <label class="small">Enter text</label>
+          <textarea id="inputText" placeholder="Type or paste text here..."></textarea>
+
+          <div style="display:flex;gap:10px;margin-top:10px;align-items:center">
+            <div class="voice-controls">
+              <button id="voiceStartBtn" class="btn-ghost" title="Start voice input">🎤 Voice</button>
+              <select id="voiceSelect" class="selectlike" style="min-width:200px"></select>
+            </div>
+
+            <div style="flex:1"></div>
+
+            <button id="detectBtn" class="btn-ghost">Detect</button>
+            <button id="translateBtn" class="btn">Translate</button>
+          </div>
+
+          <div class="meta" id="statusBar">Ready. API: will try multiple free endpoints.</div>
+
+        </div>
+
+        <!-- RIGHT: output & settings -->
+        <div class="rightCard">
+          <div>
+            <label class="small">Translation</label>
+            <div id="output" class="output">Translation will appear here...</div>
+            <div style="display:flex;gap:8px;margin-top:10px;align-items:center">
+              <button id="copyBtn" class="btn-ghost">Copy</button>
+              <button id="speakBtn" class="btn">Speak</button>
+              <button id="clearBtn" class="btn-ghost">Clear</button>
+            </div>
+            <div class="meta" id="metaInfo"></div>
+          </div>
+
+          <div style="border-top:1px dashed rgba(2,6,23,0.04);padding-top:12px">
+            <label class="small">API & options</label>
+            <div class="meta">This page will try several free APIs in order (AstiAN → LibreTranslate → MyMemory). If none work it falls back to heuristics.</div>
+            <div style="display:flex;gap:8px;margin-top:10px">
+              <button id="toggleDetailed" class="btn-ghost">Show API Response</button>
+              <div style="flex:1"></div>
+              <div class="smallBadge" id="detectedBadge">Detected: —</div>
+            </div>
+            <pre id="debug" style="display:none;margin-top:10px;background:#f8fafb;padding:10px;border-radius:8px;color:#0b1220;max-height:180px;overflow:auto"></pre>
+          </div>
+        </div>
+      </div>
+
+      <footer>
+        <div class="status">Tip: Use Chrome/Edge for best voice input support.</div>
+        <div class="smallBadge" id="apiIndicator">APIs: Astian / Libre / MyMemory</div>
+      </footer>
+    </div>
+  </div>
+
+<script>
+/* ===========================
+   Utilities & Config
+   =========================== */
+const statusBar = document.getElementById('statusBar');
+const detectedBadge = document.getElementById('detectedBadge');
+const debugEl = document.getElementById('debug');
+const metaInfo = document.getElementById('metaInfo');
+const apiIndicator = document.getElementById('apiIndicator');
+
+function setStatus(s){ statusBar.textContent = s; }
+function setDebug(s){ debugEl.textContent = typeof s === 'string' ? s : JSON.stringify(s, null, 2); }
+function setMeta(s){ metaInfo.textContent = s; }
+
+function fetchWithTimeout(url, opts={}, timeout=7000){
+  const controller = new AbortController();
+  opts.signal = controller.signal;
+  const timer = setTimeout(()=>controller.abort(), timeout);
+  return fetch(url, opts).finally(()=>clearTimeout(timer));
+}
+
+/* ===========================
+   Voice (SpeechSynthesis) Setup
+   =========================== */
+const synth = window.speechSynthesis;
+const voiceSelect = document.getElementById('voiceSelect');
+let voices = [];
+let selectedVoice = null;
+
+function loadVoices(){
+  voices = synth.getVoices() || [];
+  // filter/choose english female by default if possible
+  voiceSelect.innerHTML = '';
+  voices.forEach(v=>{
+    const label = `${v.name} — ${v.lang}${v.default ? ' (default)' : ''}`;
+    const opt = document.createElement('option'); opt.value = v.name; opt.textContent = label;
+    voiceSelect.appendChild(opt);
+  });
+  // pick a likely female english voice
+  const prefer = voices.find(v => /^en\b/.test(v.lang) && /female|frau|samantha|zira|alexa|amanda|aria|nina|emma|google/i.test(v.name));
+  const prefer2 = voices.find(v => /^en\b/.test(v.lang) && /female|samantha|zira|emily|alloy|nina|emma/i.test(v.name));
+  const pick = prefer || prefer2 || voices.find(v => /^en\b/.test(v.lang)) || voices[0];
+  if(pick){
+    selectedVoice = pick;
+    voiceSelect.value = pick.name;
+  }
+}
+if (typeof speechSynthesis !== 'undefined'){
+  loadVoices();
+  if (speechSynthesis.onvoiceschanged !== undefined) speechSynthesis.onvoiceschanged = loadVoices;
+}
+voiceSelect.addEventListener('change', ()=>{
+  selectedVoice = voices.find(v=>v.name === voiceSelect.value) || null;
+});
+
+/* ===========================
+   Speech Recognition (Voice Input)
+   =========================== */
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+let recognition = null;
+let listening = false;
+const voiceStartBtn = document.getElementById('voiceStartBtn');
+const inputText = document.getElementById('inputText');
+
+if (SpeechRecognition) {
+  recognition = new SpeechRecognition();
+  recognition.lang = 'en-US'; // default; we'll update to match the UI when possible
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
+
+  recognition.onstart = () => { listening = true; voiceStartBtn.textContent = '🔴 Listening... (click to stop)'; }
+  recognition.onend = () => { listening = false; voiceStartBtn.textContent = '🎤 Voice'; }
+  recognition.onerror = (e) => { listening = false; voiceStartBtn.textContent = '🎤 Voice'; setStatus('Voice error: ' + (e.error||'unknown')); }
+
+  recognition.onresult = (ev) => {
+    const spoken = Array.from(ev.results).map(r=>r[0].transcript).join(' ');
+    // append spoken text
+    inputText.value = (inputText.value ? inputText.value + ' ' : '') + spoken;
+    setStatus('Voice input captured');
+  };
+} else {
+  voiceStartBtn.disabled = false; // keep enabled but will show message
+  voiceStartBtn.addEventListener('click', ()=>{ alert('Speech recognition not supported in this browser. Use Chrome/Edge for this feature.'); });
+}
+
+voiceStartBtn.addEventListener('click', ()=>{
+  if (!SpeechRecognition){ alert('Speech recognition not supported. Use Chrome/Edge.'); return; }
+  // set recognition language to currently selected source if explicit
+  const src = document.getElementById('sourceLang').value;
+  recognition.lang = src === 'auto' ? 'en-US' : (src === 'hi' ? 'hi-IN' : (src === 'es' ? 'es-ES' : 'en-US'));
+  if (!listening) recognition.start();
+  else recognition.stop();
+});
+
+/* ===========================
+   TTS (speak)
+   =========================== */
+document.getElementById('speakBtn').addEventListener('click', ()=>{
+  const text = (document.getElementById('output').textContent || '').trim();
+  if (!text) { setStatus('Nothing to speak'); return; }
+  speakText(text);
+});
+
+function speakText(text){
+  if (!('speechSynthesis' in window)){ alert('Text-to-speech not supported here'); return; }
+  const u = new SpeechSynthesisUtterance(text);
+  if (selectedVoice) u.voice = selectedVoice;
+  // prefer english female pitch/tone
+  u.lang = selectedVoice ? selectedVoice.lang : 'en-US';
+  u.rate = 1; u.pitch = 1;
+  synth.cancel();
+  synth.speak(u);
+}
+
+/* ===========================
+   Utilities: copy / clear
+   =========================== */
+document.getElementById('copyBtn').addEventListener('click', async ()=>{
+  try { await navigator.clipboard.writeText(document.getElementById('output').textContent); setStatus('Copied to clipboard'); }
+  catch(e){ setStatus('Copy failed'); }
+});
+document.getElementById('clearBtn').addEventListener('click', ()=>{
+  inputText.value=''; document.getElementById('output').textContent='Translation will appear here...'; detectedBadge.textContent='Detected: —'; setMeta(''); setDebug(''); setStatus('Cleared');
+});
+document.getElementById('swapBtn').addEventListener('click', ()=>{
+  const s = document.getElementById('sourceLang').value;
+  const t = document.getElementById('targetLang').value;
+  document.getElementById('sourceLang').value = t === 'auto' ? 'en' : t;
+  document.getElementById('targetLang').value = s === 'auto' ? 'en' : s;
+});
+
+/* ===========================
+   API Chain: try multiple providers
+   (AstiAN -> LibreTranslate -> MyMemory)
+   =========================== */
+async function astianTranslate(text, source, target){
+  const url = 'https://translate.astian.org/translate';
+  const body = { q:text, source:source, target:target, format:'text' };
+  const res = await fetchWithTimeout(url, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) }, 7000);
+  if (!res.ok) throw new Error('AstiAN ' + res.status);
+  const data = await res.json();
+  // astian returns {translatedText: '...'}
+  const translatedText = data.translatedText || (data.translation && (typeof data.translation === 'string' ? data.translation : data.translation[0])) || data.result || null;
+  return { translatedText, raw: data, detected: data.detectedSource || null, api:'AstiAN' };
+}
+
+async function libreTranslate(text, source, target){
+  const url = 'https://libretranslate.de/translate';
+  const body = { q:text, source:source, target:target, format:'text' };
+  const res = await fetchWithTimeout(url, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) }, 7000);
+  if (!res.ok) throw new Error('Libre ' + res.status);
+  const data = await res.json();
+  const translatedText = data.translatedText || data.result || (data.data && data.data.translations && data.data.translations[0] && data.data.translations[0].translatedText) || null;
+  return { translatedText, raw: data, detected: (data.detectedLanguage || data.detected || null), api:'Libre' };
+}
+
+async function myMemoryTranslate(text, source, target){
+  const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${encodeURIComponent(source)}|${encodeURIComponent(target)}`;
+  const res = await fetchWithTimeout(url, { method:'GET' }, 7000);
+  if (!res.ok) throw new Error('MyMemory ' + res.status);
+  const data = await res.json();
+  const translatedText = (data && data.responseData && data.responseData.translatedText) || null;
+  return { translatedText, raw: data, detected: (data.matches && data.matches[0] && data.matches[0].segmentLang) || null, api:'MyMemory' };
+}
+
+async function tryTranslateChain(text, source, target){
+  const apis = [astianTranslate, libreTranslate, myMemoryTranslate];
+  for (const fn of apis){
+    try {
+      setStatus('Trying ' + (fn.name || 'API') + ' ...');
+      const res = await Promise.race([fn(text, source, target), new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),7000))]);
+      if (res && res.translatedText) return res;
+    } catch(e){
+      console.warn('API failed:', e && e.message);
+      continue;
+    }
+  }
+  throw new Error('All APIs failed or returned no translation.');
+}
+
+/* ===========================
+   Language detection
+   - First try LibreTranslate detect endpoint (if available)
+   - Else try rudimentary heuristics (script-based)
+   =========================== */
+async function tryDetectAPI(text){
+  // try libretranslate detect first
+  try {
+    const res = await fetchWithTimeout('https://libretranslate.de/detect', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ q:text }) }, 6000);
+    if (!res.ok) throw new Error('detect ' + res.status);
+    const data = await res.json();
+    if (Array.isArray(data) && data.length) return data[0].language || null;
+    if (data && data.language) return data.language;
+  } catch (e){
+    // ignore and fallback
+  }
+  return null;
+}
+
+function heuristicDetect(text){
+  text = text.trim();
+  if (!text) return null;
+  // simple script checks — add more as needed
+  if (/[\u0900-\u097F]/.test(text)) return 'hi';        // Devanagari -> Hindi
+  if (/[\u4e00-\u9fff]/.test(text)) return 'zh';        // CJK
+  if (/[а-яА-ЯЁё]/.test(text)) return 'ru';             // Cyrillic -> Russian
+  if (/[ء-ي]/.test(text)) return 'ar';                  // Arabic
+  if (/[àâçéèêëîïôùûüœ]/i.test(text)) return 'fr';      // accented -> French (approx)
+  // default fallback to english
+  return 'en';
+}
+
+/* ===========================
+   Main actions
+   =========================== */
+const translateBtn = document.getElementById('translateBtn');
+const detectBtn = document.getElementById('detectBtn');
+const toggleDetailed = document.getElementById('toggleDetailed');
+let showDetailed = false;
+
+toggleDetailed.addEventListener('click', ()=>{
+  showDetailed = !showDetailed;
+  debugEl.style.display = showDetailed ? 'block' : 'none';
+  toggleDetailed.textContent = showDetailed ? 'Hide API Response' : 'Show API Response';
+});
+
+detectBtn.addEventListener('click', async ()=>{
+  const text = inputText.value.trim();
+  if (!text) { alert('Enter text to detect'); return; }
+  setStatus('Detecting language...');
+  detectedBadge.textContent = 'Detected: ...';
+  // try API detect
+  let detected = null;
+  try { detected = await tryDetectAPI(text); } catch(e){}
+  if (!detected) detected = heuristicDetect(text);
+  detectedBadge.textContent = 'Detected: ' + (detected || 'unknown');
+  setStatus('Language detected: ' + (detected || 'unknown'));
+  return detected;
+});
+
+translateBtn.addEventListener('click', async ()=>{
+  const text = inputText.value.trim();
+  if (!text) { alert('Type text to translate'); return; }
+  const src = document.getElementById('sourceLang').value;
+  const tgt = document.getElementById('targetLang').value;
+  setStatus('Preparing translation...');
+  document.getElementById('output').textContent = 'Translating...';
+  setMeta('');
+  try {
+    // If source set to auto, we will ask detect first (API then heuristic)
+    let sourceToSend = src;
+    let detected = null;
+    if (src === 'auto') {
+      setStatus('Auto-detecting source language...');
+      try { detected = await tryDetectAPI(text); } catch(e){}
+      if (!detected) detected = heuristicDetect(text);
+      detectedBadge.textContent = 'Detected: ' + (detected || 'unknown');
+      sourceToSend = detected || 'auto';
+    }
+
+    const result = await tryTranslateChain(text, sourceToSend, tgt);
+    document.getElementById('output').textContent = result.translatedText || 'No translation returned';
+    setStatus('Translated via ' + (result.api || 'unknown'));
+    setMeta('Source sent: ' + (sourceToSend||'auto') + (result.detected ? ' • detected by API: ' + result.detected : ''));
+    setDebug(result.raw || result);
+  } catch (err) {
+    document.getElementById('output').textContent = 'Error: ' + (err.message || 'translation failed');
+    setStatus('Translation failed — check console or try again later');
+    setDebug(err && err.message ? err.message : err);
+  }
+});
+
+/* On load: try to pick english female voice */
+window.addEventListener('load', ()=>{
+  setStatus('Ready');
+  // ensure voices loaded
+  setTimeout(loadVoices, 500);
+});
+</script>
+</body>
+</html>
